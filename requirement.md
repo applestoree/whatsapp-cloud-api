@@ -284,7 +284,16 @@ Required configuration:
 
 The implementation must validate that required configuration exists and return a safe configuration error without exposing secret values.
 
-The send function must be protected from unauthorized use using the repository's approved access-control approach. Do not make the Meta access token or an unrestricted send capability publicly accessible.
+### 6.1 Public Access Decision (User Confirmed)
+
+- `whatsapp-webhook` and `whatsapp-send-message` are intentionally accessible publicly.
+- No user login, user JWT authentication, PIN, custom API-key gate, IP allowlist, rate-limiting layer, or other additional application-level caller-authentication mechanism may be added.
+- Configure Supabase Edge Function JWT verification as disabled (`verify_jwt = false`) for these endpoints where required for public invocation.
+- The user has explicitly confirmed understanding and acceptance of the risks associated with public access, including the possibility of unauthorized parties invoking the send endpoint and causing Meta API usage or message-sending costs.
+- This public-access decision does not waive Meta's webhook authenticity check: `whatsapp-webhook` POST requests must still validate `X-Hub-Signature-256` using `WHATSAPP_APP_SECRET`. This is protocol-level source verification, not user authentication.
+- Keep `WHATSAPP_ACCESS_TOKEN` and `WHATSAPP_APP_SECRET` exclusively in Supabase Edge Function secrets. Never expose them in client responses or source code.
+
+Both Edge Functions must be publicly accessible without user authentication or additional application-level access controls. Configure Supabase Edge Function JWT verification as disabled for these endpoints (`verify_jwt = false`) where required to allow unauthenticated invocation. Do not add login, user JWT validation, PIN, API-key gate, IP allowlist, or other custom caller-authentication layer. The Meta access token must remain server-side in Supabase secrets and must never be returned to clients. The user explicitly understands and accepts the risks of making the send endpoint publicly callable.
 
 ## 7. Meta Platform Constraints
 
@@ -310,7 +319,7 @@ Do not hardcode an outdated Graph API version. Use the configured supported vers
 2. Keep Meta access tokens and App Secret in Supabase secrets.
 3. Do not expose secrets in API responses, logs, or database records.
 4. Validate all caller input and type-specific message fields.
-5. Restrict access to the send function according to the approved project access-control policy.
+5. Both Edge Functions are intentionally public and do not require user login, JWT, PIN, API-key gate, IP allowlist, or custom caller authentication. This is an explicit user-approved requirement and accepted risk. Keep Meta credentials server-side; public access must never expose the Meta access token.
 6. Use idempotent webhook processing.
 7. Handle Meta API errors without falsely recording messages as sent.
 8. Avoid logging unnecessary personal message content.
@@ -345,7 +354,7 @@ A test requiring real Meta credentials or a configured Meta catalog/Flow must be
 The following are not part of this requirement:
 
 - Frontend, dashboard, or chat UI.
-- User authentication system design beyond protecting the send endpoint using the approved project policy.
+- User authentication, authorization, login, PIN, JWT validation, API-key gate, IP allowlist, rate-limiting layer, or other additional application-level access-control mechanisms for the two public Edge Functions. The user explicitly accepts the risks of public access.
 - Contact management UI.
 - Product catalog creation, synchronization, or inventory management.
 - Shopping cart, checkout, payment, and order fulfillment workflows.
