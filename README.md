@@ -83,64 +83,26 @@ Never commit real credentials to this repository, frontend code, SQL migrations,
 | [`AGENT-01-AUDIT-SPECIALIST.md`](./AGENT-01-AUDIT-SPECIALIST.md) | Read-only repository and requirement audit instructions. |
 | [`AGENT-02-ANALYSIS-APPROVAL-SPECIALIST.md`](./AGENT-02-ANALYSIS-APPROVAL-SPECIALIST.md) | GAP analysis, technical recommendations, and approval gate. |
 | [`AGENT-03-IMPLEMENTATION-TESTING-COMMIT-SPECIALIST.md`](./AGENT-03-IMPLEMENTATION-TESTING-COMMIT-SPECIALIST.md) | Approved-scope implementation, testing, verification, and commit instructions. |
+| [`CHATGPT-RUNTIME-MULTI-AGENT.md`](./CHATGPT-RUNTIME-MULTI-AGENT.md) | ChatGPT Runtime ROOT AGENT configuration for three collaborative subagents, concurrency, cross-review, and Agent 02 approval gate. |
 
 ## Multi-Agent Workflow
 
-Work must follow this sequence:
+This repository uses **one ROOT AGENT + three specialist subagents** in ChatGPT Runtime.
 
-```text
-Agent 01 — Audit
-       |
-       v
-Audit Report
-       |
-       v
-Agent 02 — Analysis + GAP + Recommendation
-       |
-       v
-Approval Decision
-       |
-       +---- BLOCKED ----------------> Stop and report blocker
-       |
-       v
-Approved Implementation Plan
-       |
-       v
-Agent 03 — Implementation
-       |
-       v
-Testing + Verification
-       |
-       +---- Failure / scope conflict -> Stop; do not commit
-       |
-       v
-Commit directly to main
-       |
-       v
-Verified Changes + Commit Report
-```
+- Execution mode: collaborative.
+- Maximum subagent concurrency: **3**.
+- Agent 01: repository audit (read-only).
+- Agent 02: requirement analysis, cross-review, and final approval gate (read-only).
+- Agent 03: technical preparation (read-only), then implementation/testing/commit only after valid Agent 02 approval.
+- ROOT AGENT: task delegation, result collection, cross-agent messaging, conflict resolution, and workflow enforcement.
 
-### Agent responsibilities
+The initial audit, independent requirement/documentation review, and technical preparation run in parallel. ROOT AGENT then coordinates cross-review and sends the consolidated evidence to Agent 02. Agent 02 must issue `APPROVED_IMPLEMENTATION_PLAN` or `BLOCKED_REQUIRES_DECISION`. Agent 03 cannot modify the repository before the approved handoff.
 
-1. **Agent 01 — AI Audit Specialist**
-   - Read-only audit of repository `main` and the requirements.
-   - Use evidence from source files and official documentation.
-   - Do not modify files or implement changes.
+See [`CHATGPT-RUNTIME-MULTI-AGENT.md`](./CHATGPT-RUNTIME-MULTI-AGENT.md) for the complete runtime configuration, agent task contracts, collaboration protocol, concurrency rules, approval gate, stop conditions, and startup instructions.
 
-2. **Agent 02 — AI Analysis & Approval Specialist**
-   - Validate Agent 01's findings.
-   - Perform GAP analysis and recommend the smallest suitable solution.
-   - Issue `APPROVED`, `APPROVED_WITH_LIMITATIONS`, or `BLOCKED` according to the approval criteria.
-   - Do not modify files or implement changes.
+**Runtime limitation:** This file defines the instructions for a ChatGPT Runtime session; it does not itself launch subagents. ROOT AGENT must use the subagent capabilities available in the active runtime and must report honestly if spawning, messaging, or waiting is unavailable.
 
-3. **Agent 03 — AI Implementation, Testing & Commit Specialist**
-   - Start only after a valid Agent 02 approval and an explicit implementation plan.
-   - Implement only the approved scope on `main`.
-   - Run required tests and verify the final diff.
-   - Commit directly to `main` only when all mandatory checks pass.
-   - Do not create a feature branch, pull request, or merge as part of this workflow.
-
-**No implementation is authorized by this README alone.** The current `requirement.md` must pass the audit and approval gates before Agent 03 starts.
+**No backend implementation is authorized by this workflow document alone.** The current `requirement.md` must pass the audit and Agent 02 approval gates before Agent 03 starts.
 
 ## Implementation Scope
 
